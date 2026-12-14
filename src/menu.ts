@@ -357,7 +357,11 @@ export class ConversationMenuPool<C extends Context> {
                         `Cannot invoke handlers because menu '${id}' is outdated!`,
                     );
                 }
-                // Check dimensions
+                // Check dimensions. The hash must be computed exactly like
+                // the menu plugin does (including style and icon), or a
+                // menu synced from outside the conversation would be
+                // reported as outdated, and a style/icon-only change would
+                // go undetected.
                 if (!useFp) {
                     const rowCount = range.length;
                     const rowLengths = range.map((row) => row.length);
@@ -594,7 +598,13 @@ type Cb<C extends Context> =
         middleware: ConversationMenuMiddleware<C>[];
         payload?: MaybeDynamicString<C>;
     };
-/** Disabled button, not yet part of the InlineKeyboardButton union */
+/**
+ * Disabled button. The grammY types pinned here do not include a disabled
+ * variant in the InlineKeyboardButton union yet, so it is spelled out
+ * locally and added to NoCb below. MakeDynamic above replaces the previous
+ * RemoveAllTexts/MakeUrlDynamic helpers, generalising them so that text,
+ * url, style, and icon can all be context-dependent, as in the menu plugin.
+ */
 type DisabledButton = InlineKeyboardButton.AbstractInlineKeyboardButton & {
     disabled: Record<string, never>;
 };
