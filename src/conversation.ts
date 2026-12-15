@@ -223,7 +223,7 @@ export class Conversation<
      */
     constructor(
         private controls: ReplayControls,
-        private hydrate: (update: Update) => C,
+        private hydrate: (update: Update, isInsideExternal: () => boolean) => C,
         private escape: ApplyContext<OC>,
         plugins:
             | Middleware<C>[]
@@ -272,7 +272,7 @@ First return your data from `external` and then resume update handling using `wa
             }
 
             // convert to context object
-            const ctx = this.hydrate(update);
+            const ctx = this.hydrate(update, () => this.insideExternal);
             // prepare context for menus
             const { handleClicks } = this.menuPool.install(ctx);
 
