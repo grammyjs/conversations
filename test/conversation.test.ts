@@ -698,6 +698,58 @@ describe("Conversation", () => {
         assertEquals(i, 1);
         assertEquals(j, 0);
     });
+    it("should reject conversation context API calls inside external", async () => {
+        const fetch = spy(() =>
+            Promise.resolve(Response.json({ ok: true, result: { id: 1 } }))
+        );
+        const outside = new Context(
+            {} as Update,
+            new Api("dummy", { fetch }),
+            {} as UserFromGetMe,
+        );
+        async function convo(conversation: Convo, ctx: Context) {
+            await conversation.external(() => ctx.api.getMe());
+            await conversation.wait();
+        }
+
+        const result = await enterConversation(convo, outside, {
+            ctx: outside,
+        });
+
+        assert(result.status === "error");
+        assertInstanceOf(result.error, Error);
+        assertStringIncludes(
+            result.error.message,
+            "conversation context's API",
+        );
+        assertSpyCalls(fetch, 0);
+    });
+    it("should replay API calls outside external and allow the outside API inside external", async () => {
+        const fetch = spy(() =>
+            Promise.resolve(Response.json({ ok: true, result: { id: 1 } }))
+        );
+        const outside = new Context(
+            {} as Update,
+            new Api("dummy", { fetch }),
+            {} as UserFromGetMe,
+        );
+        async function convo(conversation: Convo, ctx: Context) {
+            assertEquals((await ctx.api.getMe()).id, 1);
+            const user = await conversation.external((ctx) => ctx.api.getMe());
+            assertEquals(user.id, 1);
+            await conversation.wait();
+        }
+
+        const first = await enterConversation(convo, outside, { ctx: outside });
+        assert(first.status === "handled");
+        assertSpyCalls(fetch, 2);
+
+        const second = await resumeConversation(convo, outside, first, {
+            ctx: outside,
+        });
+        assertEquals(second.status, "complete");
+        assertSpyCalls(fetch, 2);
+    });
     it("should prevent waits calls inside external", async () => {
         const ctx = mkctx();
         let i = 0;

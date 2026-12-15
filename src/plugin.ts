@@ -1226,9 +1226,14 @@ function hydrateContext<C extends Context>(
     protoApi: ApiBaseData,
     me: UserFromGetMe,
 ) {
-    return (update: Update) => {
+    return (update: Update, isInsideExternal: () => boolean) => {
         const api = new Api(protoApi.token, protoApi.options);
         api.config.use(async (prev, method, payload, signal) => {
+            if (isInsideExternal()) {
+                throw new Error(
+                    "Cannot use the conversation context's API inside `external` or concurrently with it! \nMove the call outside `external`, or use the outside context or an independent API client within it.",
+                );
+            }
             // Prepare values before storing them
             async function action() {
                 try {
